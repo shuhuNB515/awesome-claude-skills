@@ -51,10 +51,21 @@ jobs:
 
           const fail = (msg) => { console.error('FAIL:', msg); process.exit(1); };
 
-          // 1. Only README.md changed
+          // 1. Allow README plus reviewable docs/config files. Only pure-README
+          //    PRs are eligible for the automatic ready-to-merge label.
           if (changed.length === 0) fail('no changed files reported');
+          const allowed = new Set([
+            'README.md',
+            'CONTRIBUTING.md',
+            'LICENSE',
+            '.github/workflows/label-ready-skill.yml',
+          ]);
           for (const f of changed) {
-            if (f !== 'README.md') fail(`disallowed file changed: ${f}`);
+            if (!allowed.has(f)) fail(`disallowed file changed: ${f}`);
+          }
+          if (!changed.every(f => f === 'README.md')) {
+            console.log('Docs/config PR: strict skill validation skipped; manual review required.');
+            process.exit(0);
           }
 
           // 2. Locate Skills <-> Getting Started bounds in both base and head
@@ -71,22 +82,34 @@ jobs:
           const b = bounds(base);
           const h = bounds(head);
 
-          // 3. All edits must be within the Skills..Getting Started window.
-          //    Compare lines outside the window — they must be identical.
-          const outside = (o) => [
-            o.lines.slice(0, o.start).join('\n'),
-            o.lines.slice(o.end).join('\n'),
-          ];
-          const [bPre, bPost] = outside(b);
-          const [hPre, hPost] = outside(h);
-          if (bPre !== hPre) fail('changes detected before the Skills section');
-          if (bPost !== hPost) fail('changes detected after the Getting Started section');
-
-          // 4. Diff inside the window — find added bullet lines.
           const bInside = b.lines.slice(b.start, b.end);
           const hInside = h.lines.slice(h.start, h.end);
+          const bPre = b.lines.slice(0, b.start).join('\n');
+          const bPost = b.lines.slice(b.end).join('\n');
+          const hPre = h.lines.slice(0, h.start).join('\n');
+          const hPost = h.lines.slice(h.end).join('\n');
+
+          // 3. Split documentation-only README edits from skill-list edits.
+          const outsideChanged = bPre !== hPre || bPost !== hPost;
+          const insideChanged = bInside.join('\n') !== hInside.join('\n');
+          if (outsideChanged && insideChanged) {
+            fail('PR mixes skill-list changes with documentation changes; please split them into two PRs');
+          }
+          if (outsideChanged && !insideChanged) {
+            console.log('README documentation PR: strict skill validation skipped; manual review required.');
+            process.exit(0);
+          }
+          if (!outsideChanged && !insideChanged) fail('no effective changes detected in README');
+
+          // 4. Diff inside the window — find added AND removed lines.
           const bSet = new Set(bInside);
+          const hSet = new Set(hInside);
           const addedLines = hInside.filter(l => !bSet.has(l));
+          const removedLines = bInside.filter(l => !hSet.has(l));
+          if (removedLines.length > 0) {
+            fail(`PR removes ${removedLines.length} existing line(s) from the Skills section:\n` +
+                 removedLines.map(l => `  - ${l.trim()}`).join('\n'));
+          }
 
           const bulletRe = /^\s*-\s+\[([^\]]+)\]\(([^)]+)\)/;
           const addedBullets = addedLines
@@ -117,11 +140,10 @@ jobs:
           }
 
           // 7. Each added bullet must sit alphabetically between its immediate
-          //    neighbors in its category (case-insensitive). Existing disorder
-          //    elsewhere in the category is grandfathered.
+          //    neighbors in its category (case-insensitive).
           const addedSet = new Set(addedBullets.map(b => b.line));
           let category = null;
-          const groups = new Map(); // category -> [{name, added}]
+          const groups = new Map();
           for (const line of hInside) {
             const hMatch = line.match(/^###\s+(.+?)\s*$/);
             if (hMatch) { category = hMatch[1]; continue; }
@@ -146,11 +168,12 @@ jobs:
             }
           }
 
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'validated=true\n');
           console.log('OK: PR meets all criteria');
           EOF
 
       - name: Add ready-to-merge label
-        if: success()
+        if: steps.validate.outputs.validated == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
