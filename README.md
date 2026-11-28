@@ -80,6 +80,7 @@ If you receive the email, Claude is now connected to 1000+ apps.
 
 - [What Are Claude Skills?](#what-are-claude-skills)
 - [Skills](#skills)
+  - [Assistive Technology](#assistive-technology)
   - [Document Processing](#document-processing)
   - [Development & Code Tools](#development--code-tools)
   - [Data & Analysis](#data--analysis)
