@@ -101,11 +101,22 @@ jobs:
           }
           if (!outsideChanged && !insideChanged) fail('no effective changes detected in README');
 
-          // 4. Diff inside the window — find added AND removed lines.
-          const bSet = new Set(bInside);
-          const hSet = new Set(hInside);
-          const addedLines = hInside.filter(l => !bSet.has(l));
-          const removedLines = bInside.filter(l => !hSet.has(l));
+          // 4. Diff inside the window by per-line counts. Comparing counts (not
+          //    sets) means a line duplicated by the PR is still seen as an
+          //    addition, and removals are detected the same way.
+          const counts = (arr) => arr.reduce((m, l) => m.set(l, (m.get(l) || 0) + 1), new Map());
+          const bCount = counts(bInside);
+          const hCount = counts(hInside);
+          const addedLines = [];
+          for (const [l, c] of hCount) {
+            const prev = bCount.get(l) || 0;
+            if (c > prev) for (let i = 0; i < c - prev; i++) addedLines.push(l);
+          }
+          const removedLines = [];
+          for (const [l, c] of bCount) {
+            const now = hCount.get(l) || 0;
+            if (c > now) for (let i = 0; i < c - now; i++) removedLines.push(l);
+          }
           if (removedLines.length > 0) {
             fail(`PR removes ${removedLines.length} existing line(s) from the Skills section:\n` +
                  removedLines.map(l => `  - ${l.trim()}`).join('\n'));
@@ -118,6 +129,27 @@ jobs:
             .map(x => ({ line: x.line, name: x.m[1], url: x.m[2] }));
 
           if (addedBullets.length === 0) fail('no new skill bullet detected in PR');
+
+          // 4b. Reject duplicate skill bullets anywhere in the Skills section
+          //     (same name or same URL), including copies of existing entries.
+          const seenNames = new Map();
+          const seenUrls = new Map();
+          const dupLines = [];
+          for (const line of hInside) {
+            const m = line.match(bulletRe);
+            if (!m) continue;
+            const nameKey = m[1].trim().toLowerCase();
+            const urlKey = m[2].trim().toLowerCase().replace(/\/+$/, '');
+            if (seenNames.has(nameKey) || seenUrls.has(urlKey)) {
+              dupLines.push(`  - ${line.trim()}`);
+            } else {
+              seenNames.set(nameKey, line);
+              seenUrls.set(urlKey, line);
+            }
+          }
+          if (dupLines.length > 0) {
+            fail(`duplicate skill bullet(s) in the Skills section:\n${dupLines.join('\n')}`);
+          }
 
           // 5. Every added bullet must link to an external repo (https, not our own host).
           for (const b of addedBullets) {
@@ -134,9 +166,15 @@ jobs:
           }
 
           // 6. No crypto/web3/blockchain/nft keywords anywhere in added lines.
-          const blocked = /\b(crypto|cryptocurrency|web3|blockchain|nft|defi|token(?:omics)?|wallet\b|solana|ethereum|bitcoin)\b/i;
+          //    Generic words ("token", "wallet") only count in a crypto context,
+          //    so legitimate LLM token / Apple Wallet skills are not rejected.
+          const blocked = /\b(crypto|cryptocurrency|web3|blockchain|nft|defi|solana|ethereum|bitcoin|tokenomics)\b/i;
+          const generic = /\b(token|wallet)\b/i;
+          const cryptoContext = /\b(crypto|cryptocurrency|web3|blockchain|nft|defi|solana|ethereum|bitcoin|swap|staking|airdrop|memecoin|degen)\b/i;
           for (const line of addedLines) {
-            if (blocked.test(line)) fail(`blocked keyword in added line: ${line.trim()}`);
+            if (blocked.test(line) || (generic.test(line) && cryptoContext.test(line))) {
+              fail(`blocked keyword in added line: ${line.trim()}`);
+            }
           }
 
           // 7. Each added bullet must sit alphabetically between its immediate
