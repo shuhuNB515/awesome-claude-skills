@@ -342,9 +342,10 @@ Pre-built workflow skills for 78 SaaS apps via [Rube MCP (Composio)](https://com
 
 ### Using Skills in Claude.ai
 
-1. Click the skill icon (🧩) in your chat interface.
-2. Add skills from the marketplace or upload custom skills.
-3. Claude automatically activates relevant skills based on your task.
+1. Open **Settings > Capabilities** and turn on **Code execution and file creation** (Free, Pro, Max, and Ultra plans; Team and Enterprise admins enable Skills under **Organization settings > Plugins & skills**).
+2. Open [your skills](https://claude.ai/customize/skills/yours) to enable or disable individual skills.
+3. To add a custom skill, package the skill folder as a ZIP and upload it from **Plugins > Add > Upload plugin** (or **Customize > Skills > Create skill > Upload a skill** in the older layout).
+4. Claude automatically activates relevant skills based on your task.
 
 ### Using Skills in Claude Code
 
