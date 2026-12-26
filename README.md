@@ -376,9 +376,16 @@ import anthropic
 client = anthropic.Anthropic(api_key="your-api-key")
 
 response = client.messages.create(
-    model="claude-3-5-sonnet-20241022",
-    skills=["skill-id-here"],
-    messages=[{"role": "user", "content": "Your prompt"}]
+    model="claude-opus-5-6",  # replace with a current model
+    max_tokens=4096,
+    container={
+        "skills": [
+            # Use {"type": "custom", "skill_id": "skill_...", "version": "latest"} for your own skill
+            {"type": "anthropic", "skill_id": "pptx", "version": "latest"}
+        ]
+    },
+    tools=[{"type": "code_execution_20250825", "name": "code_execution"}],
+    messages=[{"role": "user", "content": "Your prompt"}],
 )
 ```
 
