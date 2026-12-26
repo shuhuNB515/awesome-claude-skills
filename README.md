@@ -395,7 +395,7 @@ skill-name/
 ├── SKILL.md          # Required: Skill instructions and metadata
 ├── scripts/          # Optional: Helper scripts
 ├── templates/        # Optional: Document templates
-└── resources/        # Optional: Reference files
+└── references/       # Optional: Reference files
 ```
 
 ### Basic Skill Template

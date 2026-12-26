@@ -26,7 +26,10 @@ Create a new folder with your skill name (use lowercase and hyphens):
 
 ```
 skill-name/
-└── SKILL.md
+├── SKILL.md          # Required: Skill instructions and metadata
+├── scripts/          # Optional: Helper scripts
+├── templates/        # Optional: Document templates
+└── references/       # Optional: Reference files
 ```
 
 ## SKILL.md Template
@@ -95,12 +98,18 @@ Show what the skill produces
 
 ## Adding Your Skill to README
 
-1. Choose the appropriate category:
+1. Choose the appropriate category (these match the headings in the README's `## Skills` section):
+   - Document Processing
+   - Development & Code Tools
+   - Data & Analysis
    - Business & Marketing
    - Communication & Writing
    - Creative & Media
-   - Development
    - Productivity & Organization
+   - Collaboration & Project Management
+   - Security & Systems
+   - Assistive Technology
+   - App Automation via Composio
 
 2. Add your skill in alphabetical order within the category:
 
@@ -164,6 +173,17 @@ Examples:
 
 ## Skill Categories
 
+Use these headings exactly as they appear in the README's [Skills](README.md#skills) section:
+
+### Document Processing
+Skills for reading, creating, and converting PDFs, documents, spreadsheets, and slides.
+
+### Development & Code Tools
+Skills for software development, testing, documentation, and technical workflows.
+
+### Data & Analysis
+Skills for data exploration, analysis, research, and reporting.
+
 ### Business & Marketing
 Skills for lead generation, competitive research, branding, and business development.
 
@@ -173,11 +193,20 @@ Skills for improving communication, analyzing conversations, and creating conten
 ### Creative & Media
 Skills for working with images, videos, audio, and creative content.
 
-### Development
-Skills for software development, documentation, and technical workflows.
-
 ### Productivity & Organization
 Skills for organizing files, managing tasks, and personal productivity.
+
+### Collaboration & Project Management
+Skills for team coordination, project tracking, and shared workspaces.
+
+### Security & Systems
+Skills for security reviews, forensics, and system operations.
+
+### Assistive Technology
+Skills for accessibility and assistive tooling.
+
+### App Automation via Composio
+Pre-built app automation skills maintained in `composio-skills/`.
 
 ---
 
