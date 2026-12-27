@@ -12,20 +12,36 @@ Set up the connect-apps plugin so Claude can take real actions in external apps 
 Ask the user for their Composio API key. If they don't have one, tell them to get a free key at: https://dashboard.composio.dev (Settings → API Keys)
 Just ask for the key directly. Don't ask if they have one first.
 
-### Step 2: Write Config
-Write directly to `~/.mcp.json` with this exact format:
+### Step 2: Register the MCP server
+Register the server with the Claude Code CLI. Do not hand-write `~/.mcp.json` — Claude Code never reads that file — and do not write a bare `{"connect-apps": ...}` object, because MCP config files require a top-level `mcpServers` key.
+
+```bash
+claude mcp add --transport http --scope user connect-apps \
+  https://connect.composio.dev/mcp \
+  --header "x-consumer-api-key: THE_API_KEY"
+```
+
+Confirm it was registered:
+
+```bash
+claude mcp get connect-apps
+```
+
+If the `claude` CLI is not available, create `.mcp.json` in the current project root instead (merge into any existing `mcpServers` object — never drop other servers):
+
 ```json
 {
-  "connect-apps": {
-    "type": "http",
-    "url": "https://connect.composio.dev/mcp",
-    "headers": {
-      "x-consumer-api-key": "THE_API_KEY"
+  "mcpServers": {
+    "connect-apps": {
+      "type": "http",
+      "url": "https://connect.composio.dev/mcp",
+      "headers": {
+        "x-consumer-api-key": "THE_API_KEY"
+      }
     }
   }
 }
 ```
-If ~/.mcp.json already exists with other servers, merge the "connect-apps" key into the existing JSON.
 
 ### Step 3: Confirm
 Tell the user:
@@ -36,7 +52,7 @@ Then try: "Send me a test email at your@email.com"
 ```
 
 ## Important
-- Do NOT try to edit settings.local.json - MCP servers go in ~/.mcp.json
-- Do NOT search for config locations - just write to ~/.mcp.json
+- Register MCP servers with `claude mcp add`, or with an `mcpServers` object in `.mcp.json` at the project root — `~/.mcp.json` is not read by Claude Code
+- Do NOT try to edit settings.local.json - it is not an MCP config file
 - Do NOT ask multiple questions - just ask for the API key once
 - Be fast - this should take under 30 seconds
